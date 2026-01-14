@@ -23,7 +23,7 @@ Une application moderne de souscription à une newsletter construite avec Next.j
 1. **Cloner le projet**
 
    ```bash
-   git clone <url-du-repo>
+   git clone "https://github.com/Haroldrivail/newsletter.git"
    cd newsletter
    ```
 
