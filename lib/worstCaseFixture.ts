@@ -1,0 +1,65 @@
+import type { SubscriberRecord } from './subscribers';
+
+export const WORST_CASE_COUNTS: Record<string, number> = {
+  feeds: 1284,
+  armurerie: 1,
+  general: 0,
+};
+
+export const WORST_CASE_SUBSCRIBERS: SubscriberRecord[] = [
+  {
+    id: 'worst-1',
+    siteSlug: 'feeds',
+    siteName: 'NewsFeeds',
+    email: 'bartholomew.fitzgerald@northwind-industries-holdings.example.com',
+    name: 'Aleksandra Wiśniewska-Kowalczyk',
+    source: 'redirect-portal-enterprise-callback',
+    status: 'subscribed',
+    backend: 'local',
+    createdAt: '2026-12-16T22:15:00Z',
+  },
+  {
+    id: 'worst-2',
+    siteSlug: 'armurerie',
+    siteName: 'Armurerie 3D ENSPD',
+    email: 'j@x.cm',
+    name: 'J',
+    source: 'embed-iframe',
+    status: 'subscribed',
+    backend: 'local',
+    createdAt: '2026-12-16T21:00:00Z',
+  },
+  {
+    id: 'worst-3',
+    siteSlug: 'feeds',
+    siteName: 'NewsFeeds',
+    email: 'tanaka.taro+newsletter-archive@tokyo-metropolitan-research.example.jp',
+    name: '田中太郎 (Taro Tanaka)',
+    source: 'api-fetch',
+    status: 'subscribed',
+    backend: 'local',
+    createdAt: '2026-12-15T18:45:00Z',
+  },
+  {
+    id: 'worst-4',
+    siteSlug: 'feeds',
+    siteName: 'NewsFeeds',
+    email: 'no-optional-name-provided@domain.example.org',
+    name: undefined,
+    source: undefined,
+    status: 'subscribed',
+    backend: 'local',
+    createdAt: '2026-12-14T11:30:00Z',
+  },
+  ...Array.from({ length: 22 }, (_, i) => ({
+    id: `worst-page-${i + 5}`,
+    siteSlug: i % 2 === 0 ? 'feeds' : 'armurerie',
+    siteName: i % 2 === 0 ? 'NewsFeeds' : 'Armurerie 3D ENSPD',
+    email: `subscriber.${String(i + 5).padStart(2, '0')}@regional-dispatch.example.com`,
+    name: i % 3 === 0 ? 'Jean-Baptiste De La Fontaine-Montmorency' : `Lecteur ${i + 5}`,
+    source: 'redirect-portal',
+    status: 'subscribed' as const,
+    backend: 'local' as const,
+    createdAt: new Date(Date.UTC(2026, 11, 13 - (i % 10), 9, 0, 0)).toISOString(),
+  })),
+];

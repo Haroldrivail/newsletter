@@ -1,79 +1,32 @@
-# Newsletter Subscription App
+# Newsletter Hub — Gestion Multi-Sites
 
-Une application moderne de souscription à une newsletter construite avec Next.js et Mailchimp.
+Application Next.js 16 servant de **portail centralisé de souscription et de gestion de newsletters** pour plusieurs projets web (ex. `NewsFeeds`, `Armurerie 3D ENSPD`, etc.).
 
-## Fonctionnalités
-- Formulaire d'inscription à la newsletter
-- Intégration avec l'API Mailchimp
-- Interface utilisateur moderne avec Tailwind CSS et DaisyUI
-- Notifications toast pour les retours utilisateur
-- Design responsive (mobile-first)
+## Architecture
 
-## Technologies utilisées
+1. **Redirection depuis une application d'origine** :
+   Redirigez l'utilisateur vers `/subscribe/<site>?returnUrl=<URL_ORIGINE>`.
+2. **Traitement & retour sécurisé** :
+   Le portail valide le `site` et l'URL de retour contre la liste blanche `allowedOrigins` (protection anti-Open Redirect), enregistre l'abonné via **Mailchimp** (tag par site) ou le **store local `.data/subscribers.json`** si Mailchimp n'est pas configuré, puis redirige l'utilisateur vers :
+   `<returnUrl>?newsletter_status=subscribed|already_subscribed|cancelled&newsletter_site=<site>&newsletter_message=...`
+   *(En mode `iframe` / `popup` avec `?mode=embed`, le Hub émet également un `postMessage` typé `{ type: 'newsletter:result', status, site, siteName, message }` vers l'origine autorisée).*
+3. **API CORS-ready (`POST /api/subscribe`)** :
+   Permet également aux applications autorisées d'inscrire un utilisateur directement par `fetch()`.
 
-- [Next.js 16](https://nextjs.org/) - Framework React
-- [TypeScript](https://www.typescriptlang.org/) - Typage statique
-- [Tailwind CSS](https://tailwindcss.com/) - Framework CSS utilitaire
-- [DaisyUI](https://daisyui.com/) - Composants UI pour Tailwind
-- [Mailchimp Marketing API](https://mailchimp.com/developer/) - Gestion des abonnés
-- [React Toastify](https://fkhadra.github.io/react-toastify/) - Notifications
+## Endpoints
 
-## Installation
+- `/` — Console de gestion (projets enregistrés, snippets d'intégration, table des abonnés, export CSV, test de redirection en 1 clic).
+- `/subscribe` et `/subscribe/[site]` — Portail d'inscription hébergé avec validation d'e-mail, gestion de `returnUrl` et retour automatique.
+- `POST /api/subscribe` (`+ OPTIONS`) — Inscription multi-sites CORS-ready (`{ email, site, name?, returnUrl?, source? }`).
+- `GET /api/sites` — Liste des sites configurés et compteurs d'abonnés.
+- `GET / DELETE /api/subscribers` — Liste filtrée et désinscription.
 
-1. **Cloner le projet**
+## Installation & Lancement
 
-   ```bash
-   git clone "https://github.com/Haroldrivail/newsletter.git"
-   cd newsletter
-   ```
-
-2. **Installer les dépendances**
-
-   ```bash
-   npm install
-   ```
-
-3. **Configurer les variables d'environnement**
-
-   Créer un fichier `.env.local` à la racine du projet :
-
-   ```env
-   MAILCHIMP_API_KEY=votre_api_key
-   MAILCHIMP_API_SERVER=usX
-   MAILCHIMP_LIST_ID=votre_list_id
-   ```
-
-4. **Lancer le serveur de développement**
-
-   ```bash
-   npm run dev
-   ```
-
-5. Ouvrir [http://localhost:3000](http://localhost:3000) dans votre navigateur.
-
-## Structure du projet
-
-```
-newsletter/
-├── app/
-│   ├── api/
-│   │   └── subscribe/
-│   │       └── route.ts    # API endpoint pour les souscriptions
-│   ├── globals.css         # Styles globaux
-│   ├── layout.tsx          # Layout principal
-│   └── page.tsx            # Page d'accueil
-├── public/
-│   └── img.jpg             # Image de la newsletter
-└── ...
+```bash
+npm install
+cp .env.example .env.local   # Optionnel : clés Mailchimp & sites personnalisés
+npm run dev
 ```
 
-## Configuration Mailchimp
-
-1. Créer un compte sur [Mailchimp](https://mailchimp.com/)
-2. Générer une clé API dans **Account > Extras > API keys**
-3. Récupérer le serveur (Les 4 caractères après le tiret dans la clé API, ex: `us21`) depuis l'URL de votre compte
-4. Créer une audience et récupérer son ID
-
-## License
-
-MIT
+Sans fichier `.env.local`, le Hub fonctionne immédiatement avec les projets par défaut (`feeds`, `armurerie`, `general`) et le stockage local JSON (`.data/subscribers.json`).

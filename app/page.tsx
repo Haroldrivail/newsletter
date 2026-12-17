@@ -1,79 +1,68 @@
-"use client";
-import { useState } from "react";
-import { ToastContainer, toast } from "react-toastify";
+import { headers } from 'next/headers';
+import { getAllSites } from '@/lib/sites';
+import {
+  getStorageMode,
+  getSubscriberCountsBySite,
+  listSubscribers,
+} from '@/lib/subscribers';
+import {
+  WORST_CASE_COUNTS,
+  WORST_CASE_SUBSCRIBERS,
+} from '@/lib/worstCaseFixture';
+import HubDashboard from '@/components/HubDashboard';
 
-export default function Home() {
-  const [email, setEmail] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+export const dynamic = 'force-dynamic';
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
+async function getHubOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get('x-forwarded-host') || h.get('host');
+  const proto = h.get('x-forwarded-proto') || 'http';
+  if (host) return `${proto}://${host}`;
+  return process.env.NEXT_PUBLIC_APP_URL || 'http://127.0.0.1:3005';
+}
 
-    try {
-      const response = await fetch("/api/subscribe", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email }),
-      });
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    newsletter_status?: string;
+    newsletter_site?: string;
+    newsletter_message?: string;
+    data?: string;
+  }>;
+}) {
+  const query = await searchParams;
+  const isDev = process.env.NODE_ENV !== 'production';
+  const useWorstCase = isDev && query.data === 'worst';
 
-      const data = await response.json();
+  const sites = getAllSites();
+  const [counts, subscribers] = useWorstCase
+    ? [WORST_CASE_COUNTS, WORST_CASE_SUBSCRIBERS]
+    : await Promise.all([getSubscriberCountsBySite(), listSubscribers('all')]);
+  const hubOrigin = await getHubOrigin();
 
-      if (response.ok) {
-        toast.success(data.message);
-        setEmail("");
-      }else {
-        toast.error(data.error || "Une erreur est survenue. Veuillez réessayer.");
+  const sitesWithCounts = sites.map((s) => ({
+    ...s,
+    subscriberCount: counts[s.slug] || 0,
+  }));
+
+  const callbackBanner = query.newsletter_status
+    ? {
+        status: query.newsletter_status,
+        site: query.newsletter_site || 'general',
+        message: query.newsletter_message,
       }
-    } catch (error) {
-      console.error("Erreur de souscription Mailchimp lors de l'envoi de la requête :", error);
-      toast.error("Une erreur est survenue. Veuillez réessayer.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    : null;
 
   return (
-    <div className="flex flex-col justify-center items-center h-screen">
-      <ToastContainer
-        position="top-center"
-        autoClose={3000}
-        hideProgressBar
-        closeOnClick
-        pauseOnHover
-        draggable
-      />
-
-      <div className="flex items-center m-6 md:w-150 bg-base-200 rounded-3xl p-4 shadow-lg">
-        <div className="flex flex-col items-center">
-          <div className="h-50 w-full bg-[url('/img.jpg')] bg-cover bg-center rounded-3xl mb-6"></div>
-          <div className="w-full p-10 pt-0">
-            <h1 className="text-2xl md:text-4xl font-bold text-white">
-              Bienvenue dans la Newsletter
-            </h1>
-            <p className="my-4 text-sm text-white">
-              Restez informé avec notre newsletter hebdomadaire. Abonnez-vous
-              pour recevoir les dernières nouvelles, des articles exclusifs et
-              des mises à jour directement dans votre boîte de réception.
-            </p>
-            <form onSubmit={handleSubmit} className="flex items-center w-full">
-              <input
-                type="email"
-                className="input input-bordered w-full"
-                placeholder="email@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              <button className="btn btn-primary ml-2" disabled={isLoading}>
-                {isLoading ? "En cours..." : "S'abonner"}
-              </button>
-            </form>
-            <p className="text-xs mt-2 opacity-15">Pas de spam, promis!</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <HubDashboard
+      key={useWorstCase ? 'worst' : 'live'}
+      initialSites={sitesWithCounts}
+      initialSubscribers={subscribers}
+      storageMode={getStorageMode()}
+      hubOrigin={hubOrigin}
+      callbackBanner={callbackBanner}
+      devDataMode={isDev ? (useWorstCase ? 'worst' : 'live') : undefined}
+    />
   );
 }
