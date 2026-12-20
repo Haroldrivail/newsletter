@@ -1,16 +1,15 @@
 'use client';
 
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Clock,
   ExternalLink,
-  Mail,
   ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 import type { SiteConfig } from '@/lib/sites';
 import { buildCallbackUrl, type ReturnUrlValidation } from '@/lib/redirect';
@@ -23,21 +22,29 @@ interface SubscribeFlowProps {
   initialValidation: ReturnUrlValidation;
   prefillEmail?: string;
   mode?: 'redirect' | 'embed';
+  allowSiteSwitch?: boolean;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default function SubscribeFlow({
-  site,
+  site: initialSite,
   allSites,
   rawReturnUrl,
   initialValidation,
   prefillEmail = '',
   mode = 'redirect',
+  allowSiteSwitch = false,
 }: SubscribeFlowProps) {
   const emailId = useId();
   const emailErrId = useId();
   const nameId = useId();
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [activeSlug, setActiveSlug] = useState(initialSite.slug);
+  const site =
+    (allowSiteSwitch ? allSites.find((s) => s.slug === activeSlug) : undefined) ||
+    initialSite;
 
   const [email, setEmail] = useState(prefillEmail);
   const [name, setName] = useState('');
@@ -55,7 +62,6 @@ export default function SubscribeFlow({
   const showEmailError =
     (emailTouched || submittedAttempt) && !EMAIL_RE.test(email.trim());
 
-  // Gestion du compte à rebours de redirection retour vers l'application d'origine
   useEffect(() => {
     if (countdown === null || !result?.redirectUrl) return;
     if (countdown <= 0) {
@@ -98,6 +104,7 @@ export default function SubscribeFlow({
     setApiError(null);
 
     if (!EMAIL_RE.test(email.trim())) {
+      emailInputRef.current?.focus();
       return;
     }
 
@@ -156,115 +163,128 @@ export default function SubscribeFlow({
     <div
       className={
         isEmbed
-          ? 'min-h-screen bg-canvas p-4 text-ink'
-          : 'flex min-h-dvh flex-col bg-canvas text-ink'
+          ? 'min-h-screen border-t-2 border-accent bg-canvas p-5 text-ink'
+          : 'min-h-dvh border-t-4 border-accent bg-canvas text-ink'
       }
     >
-      {!isEmbed && (
-        <header className="border-b border-rule bg-surface">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div className={isEmbed ? 'mx-auto max-w-lg' : 'mx-auto max-w-2xl px-5 sm:px-8'}>
+        {!isEmbed && (
+          <header className="flex items-center justify-between gap-4 border-b border-rule py-5">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent"
+              className="inline-flex min-h-9 items-center gap-2 font-serif text-lg font-semibold text-ink transition-colors hover:text-accent"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Newsletter Hub</span>
-            </Link>
-            <div className="flex items-center gap-2.5">
-              <span className="hidden shrink-0 whitespace-nowrap rounded border border-rule bg-subtle px-2 py-0.5 font-mono text-xs text-ink-secondary sm:inline">
-                site:{site.slug}
+              <span className="hidden font-normal italic text-ink-muted sm:inline">
+                / Dispatch
               </span>
-              <ThemeToggle />
+            </Link>
+            <ThemeToggle />
+          </header>
+        )}
+
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={isEmbed ? 'focus:outline-none' : 'py-10 sm:py-14 focus:outline-none'}
+        >
+          {/* Letterpress publication heading */}
+          <div className="border-b border-rule pb-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="font-serif text-base italic text-accent">{site.name}</p>
+              <p className="text-sm text-ink-muted">{site.frequency}</p>
             </div>
-          </div>
-        </header>
-      )}
-
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className={
-          isEmbed
-            ? 'mx-auto max-w-md focus:outline-none'
-            : 'mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-10 sm:px-6'
-        }
-      >
-        <section className="rounded-lg border border-rule bg-surface p-6 shadow-sm sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-4">
-            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-rule bg-subtle px-2.5 py-0.5 font-mono text-xs font-medium text-ink">
-              <Mail className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-              {site.name}
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-xs text-ink-muted">
-              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {site.frequency}
-            </span>
+            <h1 className="mt-2 font-serif text-[clamp(1.625rem,1.3rem+1.4vw,2.25rem)] font-semibold leading-tight text-ink">
+              {site.tagline}
+            </h1>
+            <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-ink-secondary">
+              {site.description}
+            </p>
           </div>
 
-          <h1 className="mt-5 text-2xl font-bold leading-tight text-ink">
-            {site.tagline}
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-            {site.description}
-          </p>
-
-          {rawReturnUrl && !initialValidation.valid && (
+          {/* Origin verification strip when returnUrl / redirect param is supplied */}
+          {rawReturnUrl && (
             <div
-              role="alert"
-              className="enter-surface mt-5 flex items-start gap-2.5 rounded-md border border-amber-500/50 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-ink"
+              role={initialValidation.valid ? 'status' : 'alert'}
+              className={`enter-surface mt-6 flex items-start gap-2.5 border-l-2 py-2.5 pl-3.5 pr-3 text-sm ${
+                initialValidation.valid
+                  ? 'border-accent bg-accent-soft text-ink'
+                  : 'border-status-warn-border bg-status-warn-bg text-ink'
+              }`}
             >
-              <ShieldAlert
-                className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
-                aria-hidden="true"
-              />
+              {initialValidation.valid ? (
+                <ShieldCheck
+                  className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ShieldAlert
+                  className="mt-0.5 h-4 w-4 shrink-0 text-status-warn"
+                  aria-hidden="true"
+                />
+              )}
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">Redirection de retour bloquée</p>
-                <p className="mt-0.5 text-ink-secondary [overflow-wrap:anywhere]">
-                  {initialValidation.reason ||
-                    'L’URL de retour fournie n’est pas autorisée pour ce site.'}{' '}
-                  Vous pouvez tout de même vous inscrire ici.
-                </p>
+                {initialValidation.valid ? (
+                  <p className="leading-snug [overflow-wrap:anywhere]">
+                    <span className="font-semibold text-ink">Retour vérifié :</span>{' '}
+                    <span className="text-ink-secondary">{initialValidation.origin}</span>
+                  </p>
+                ) : (
+                  <>
+                    <p className="font-semibold text-status-warn">
+                      Redirection de retour bloquée
+                    </p>
+                    <p className="mt-0.5 text-ink-secondary [overflow-wrap:anywhere]">
+                      {initialValidation.reason ||
+                        'L’URL de retour fournie n’est pas autorisée pour cette publication.'}{' '}
+                      Vous pouvez tout de même confirmer votre inscription.
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           )}
 
+          {/* Confirmation or Envelope Form */}
           {result ? (
             <div
               role="status"
               aria-live="polite"
-              className="enter-surface mt-6 rounded-md border border-emerald-600/35 bg-emerald-500/10 p-5"
+              className="enter-surface mt-8 border-l-2 border-accent bg-accent-soft px-5 py-6"
             >
               <div className="flex items-start gap-3">
                 <CheckCircle2
-                  className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-accent"
                   aria-hidden="true"
                 />
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-base font-bold text-ink">
+                  <h2 className="font-serif text-xl font-semibold text-ink">
                     {result.status === 'already_subscribed'
                       ? 'Déjà inscrit'
                       : 'Inscription confirmée'}
                   </h2>
-                  <p className="mt-1 text-sm text-ink-secondary [overflow-wrap:anywhere]">
+                  <p className="mt-1.5 text-base text-ink-secondary [overflow-wrap:anywhere]">
                     {result.message}
                   </p>
 
                   {result.redirectUrl && (
-                    <div className="mt-4 space-y-3 border-t border-rule pt-4">
+                    <div className="mt-5 space-y-3 border-t border-rule pt-4">
                       {countdown !== null && (
-                        <div className="space-y-1.5">
-                          <p className="font-mono text-xs text-ink-secondary tabular-nums">
-                            Retour vers <strong>{site.name}</strong> dans {countdown} s…
+                        <div className="space-y-2">
+                          <p className="text-sm text-ink-secondary tabular-nums">
+                            Retour vers <strong className="font-semibold text-ink">{site.name}</strong>{' '}
+                            dans {countdown} s…
                           </p>
-                          <div className="h-1 w-full overflow-hidden rounded-full bg-subtle">
+                          <div className="h-[2px] w-full overflow-hidden bg-rule">
                             <div className="animate-countdown-bar h-full w-full bg-accent" />
                           </div>
                         </div>
                       )}
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-3">
                         <a
                           href={result.redirectUrl}
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-accent-hover active:scale-[0.97]"
+                          className="inline-flex min-h-11 items-center gap-2 rounded-[2px] bg-accent px-5 py-2.5 text-sm font-medium text-on-accent transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-accent-hover active:scale-[0.98]"
                         >
                           <span>Retourner sur {site.name}</span>
                           <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -273,7 +293,7 @@ export default function SubscribeFlow({
                           <button
                             type="button"
                             onClick={() => setCountdown(null)}
-                            className="inline-flex min-h-10 items-center rounded-md border border-rule-control bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-subtle active:scale-[0.97]"
+                            className="inline-flex min-h-11 items-center rounded-[2px] border border-rule-control bg-transparent px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink hover:bg-subtle"
                           >
                             Rester ici
                           </button>
@@ -285,12 +305,39 @@ export default function SubscribeFlow({
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-3">
+            <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-6">
+              {allowSiteSwitch && allSites.length > 1 && (
+                <fieldset className="space-y-2.5">
+                  <legend className="text-sm font-medium text-ink">
+                    Publication destinataire
+                  </legend>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2.5 pt-1">
+                    {allSites.map((s) => (
+                      <label
+                        key={s.slug}
+                        className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink"
+                      >
+                        <input
+                          type="radio"
+                          name="publication"
+                          value={s.slug}
+                          checked={activeSlug === s.slug}
+                          onChange={() => setActiveSlug(s.slug)}
+                          className="h-4 w-4 cursor-pointer"
+                        />
+                        <span>{s.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
               <div>
                 <label htmlFor={emailId} className="block text-sm font-medium text-ink">
-                  Adresse e-mail <span className="text-accent">*</span>
+                  Adresse e-mail <span className="text-accent" aria-hidden="true">*</span>
                 </label>
                 <input
+                  ref={emailInputRef}
                   id={emailId}
                   name="email"
                   type="email"
@@ -301,29 +348,22 @@ export default function SubscribeFlow({
                   enterKeyHint="send"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (apiError) setApiError(null);
+                  }}
                   onBlur={() => setEmailTouched(true)}
                   aria-invalid={showEmailError}
                   aria-describedby={showEmailError ? emailErrId : undefined}
-                  placeholder="vous@domaine.example"
-                  className="mt-1.5 min-h-11 w-full rounded-md border border-rule-control bg-canvas px-3.5 py-2 text-base text-ink placeholder-ink-muted sm:text-sm"
+                  placeholder="vous@domaine.fr"
+                  className="stationery-input mt-1"
                 />
-                {/* Espace réservé pour éviter tout layout shift à l'apparition du message d'erreur */}
-                <div className="mt-1.5 min-h-[1.25rem]" aria-live="polite">
-                  {showEmailError && (
-                    <p
-                      id={emailErrId}
-                      className="text-xs font-medium text-rose-600 dark:text-rose-400"
-                    >
-                      Veuillez saisir une adresse e-mail valide (ex. nom@domaine.fr).
-                    </p>
-                  )}
-                </div>
               </div>
 
               <div>
                 <label htmlFor={nameId} className="block text-sm font-medium text-ink">
-                  Prénom ou nom <span className="text-xs font-normal text-ink-muted">(optionnel)</span>
+                  Prénom ou nom{' '}
+                  <span className="font-normal text-ink-muted">(optionnel)</span>
                 </label>
                 <input
                   id={nameId}
@@ -333,28 +373,18 @@ export default function SubscribeFlow({
                   enterKeyHint="send"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Alex Mercer"
-                  className="mt-1.5 min-h-11 w-full rounded-md border border-rule-control bg-canvas px-3.5 py-2 text-base text-ink placeholder-ink-muted sm:text-sm"
+                  placeholder="Camille Laurent"
+                  className="stationery-input mt-1"
                 />
               </div>
 
-              {apiError && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-md border border-rose-500/50 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300"
-                >
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{apiError}</span>
-                </div>
-              )}
-
-              <div className="pt-1 space-y-2.5">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-accent-hover active:scale-[0.97] disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[2px] bg-accent px-6 py-2.5 text-sm font-medium text-on-accent transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-accent-hover active:scale-[0.98] disabled:opacity-50"
                 >
-                  <span>{loading ? 'Inscription en cours…' : `S’abonner à ${site.name}`}</span>
+                  <span>{loading ? 'Envoi en cours…' : `S’abonner à ${site.name}`}</span>
                   <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </button>
 
@@ -367,34 +397,62 @@ export default function SubscribeFlow({
                         message: 'Inscription annulée par l’utilisateur.',
                       })
                     }
-                    className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border border-rule-control bg-surface px-4 py-2 text-sm font-medium text-ink-secondary transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-subtle hover:text-ink active:scale-[0.97]"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[2px] border border-rule-control bg-transparent px-4 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:border-ink hover:bg-subtle hover:text-ink"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Annuler et revenir sur {site.name}</span>
+                    <span>Annuler et revenir</span>
                   </a>
                 )}
               </div>
+
+              {/* Reserved live region for zero-CLS feedback and error messages */}
+              <div className="min-h-[2.75rem]" aria-live="polite">
+                {showEmailError ? (
+                  <p
+                    id={emailErrId}
+                    className="flex items-start gap-2 border-l-2 border-status-error-border bg-status-error-bg px-3 py-2 text-sm text-status-error"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Veuillez saisir une adresse e-mail valide (ex. nom@domaine.fr).</span>
+                  </p>
+                ) : apiError ? (
+                  <p
+                    role="alert"
+                    className="flex items-start gap-2 border-l-2 border-status-error-border bg-status-error-bg px-3 py-2 text-sm text-status-error [overflow-wrap:anywhere]"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{apiError}</span>
+                  </p>
+                ) : null}
+              </div>
             </form>
           )}
-        </section>
 
-        {!isEmbed && allSites.length > 1 && (
-          <nav aria-label="Autres newsletters gérées" className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-ink-muted">
-            <span>Autres projets :</span>
-            {allSites
-              .filter((s) => s.slug !== site.slug)
-              .map((s) => (
-                <Link
-                  key={s.slug}
-                  href={`/subscribe/${s.slug}${rawReturnUrl ? `?returnUrl=${encodeURIComponent(rawReturnUrl)}` : ''}`}
-                  className="whitespace-nowrap rounded border border-rule bg-surface px-2.5 py-1 font-medium text-ink-secondary hover:border-rule-control hover:text-ink"
-                >
-                  {s.name}
-                </Link>
-              ))}
-          </nav>
-        )}
-      </main>
+          {!isEmbed && allSites.length > 1 && (
+            <nav
+              aria-label="Autres publications"
+              className="mt-12 border-t border-rule pt-6"
+            >
+              <p className="font-serif text-sm italic text-ink-muted">Autres lettres</p>
+              <ul className="mt-2.5 flex flex-wrap gap-x-6 gap-y-2">
+                {allSites
+                  .filter((s) => s.slug !== site.slug)
+                  .map((s) => (
+                    <li key={s.slug}>
+                      <Link
+                        href={`/subscribe/${s.slug}${rawReturnUrl ? `?returnUrl=${encodeURIComponent(rawReturnUrl)}` : ''}`}
+                        className="inline-flex items-center gap-1 text-sm font-medium text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+                      >
+                        <span>{s.name}</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </nav>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

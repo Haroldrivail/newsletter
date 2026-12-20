@@ -84,7 +84,7 @@ export default function ThemeToggle() {
       aria-pressed={theme === 'dark'}
       aria-label={theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
       title={theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
-      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-rule-control bg-surface text-ink transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-subtle active:scale-95"
+      className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[2px] border border-rule-control bg-transparent text-ink transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-ink hover:bg-subtle active:scale-95"
     >
       {theme === 'dark' ? (
         <Sun className="h-4 w-4" aria-hidden="true" />

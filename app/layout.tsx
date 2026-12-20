@@ -1,30 +1,31 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google';
+import { Hanken_Grotesk, Source_Serif_4 } from 'next/font/google';
 import './globals.css';
 
-const ibmPlexSans = IBM_Plex_Sans({
-  variable: '--font-ibm-plex',
+const sourceSerif4 = Source_Serif_4({
+  variable: '--font-source-serif-4',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+});
+
+const hankenGrotesk = Hanken_Grotesk({
+  variable: '--font-hanken-grotesk',
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: '--font-jetbrains-mono',
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-});
-
 export const metadata: Metadata = {
-  title: 'Newsletter Hub — Gestion Multi-Sites',
+  title: 'Newsletter Hub — Correspondance & Inscriptions',
   description:
-    'Console centrale et portail de souscription par redirection pour gérer les newsletters de vos applications web.',
+    'Portail éditorial de souscription et gestion centralisée des lettres d’information multi-sites.',
 };
 
 export const viewport: Viewport = {
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
-    { media: '(prefers-color-scheme: dark)', color: '#0e1116' },
+    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
+    { media: '(prefers-color-scheme: dark)', color: '#111318' },
   ],
 };
 
@@ -61,7 +62,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body
-        className={`${ibmPlexSans.variable} ${jetbrainsMono.variable} bg-canvas font-sans text-ink antialiased`}
+        className={`${sourceSerif4.variable} ${hankenGrotesk.variable} bg-canvas font-sans text-ink antialiased`}
       >
         <a href="#main-content" className="skip-link">
           Aller au contenu principal
