@@ -16,22 +16,30 @@ async function getHubOrigin(): Promise<string> {
 export default async function SubscribeIndexPage({
   searchParams,
 }: {
-  searchParams: Promise<{ site?: string; returnUrl?: string; email?: string; mode?: string }>;
+  searchParams: Promise<{
+    site?: string;
+    returnUrl?: string;
+    redirect?: string;
+    email?: string;
+    mode?: string;
+  }>;
 }) {
   const query = await searchParams;
   const allSites = getAllSites();
   const site = getSiteBySlug(query.site) || getSiteBySlug('general') || allSites[0];
+  const rawReturnUrl = query.returnUrl || query.redirect;
   const hubOrigin = await getHubOrigin();
-  const validation = validateReturnUrl(query.returnUrl, site, hubOrigin);
+  const validation = validateReturnUrl(rawReturnUrl, site, hubOrigin);
 
   return (
     <SubscribeFlow
       site={site}
       allSites={allSites}
-      rawReturnUrl={query.returnUrl}
+      rawReturnUrl={rawReturnUrl}
       initialValidation={validation}
       prefillEmail={query.email || ''}
       mode={query.mode === 'embed' ? 'embed' : 'redirect'}
+      allowSiteSwitch
     />
   );
 }
